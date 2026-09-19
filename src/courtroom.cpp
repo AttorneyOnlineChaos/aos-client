@@ -18,8 +18,10 @@
 #include <QActionGroup>
 #include <QHBoxLayout>
 #include <QPainter>
+#include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QTextCursor>
+#include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrent>
 
 // #define DEBUG_TRANSITION
@@ -191,8 +193,21 @@ spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_r
   ui_music_name->setAttribute(Qt::WA_TransparentForMouseEvents);
   ui_music_name->setObjectName("ui_music_name");
 
-  ui_player_list = new PlayerListWidget(ao_app, player_registry, transport, this);
+  ui_player_list_box = new QWidget{this};
+  ui_player_list_box->setObjectName("ui_player_list_box");
+  QVBoxLayout *player_list_layout = new QVBoxLayout{ui_player_list_box};
+  player_list_layout->setContentsMargins(0, 0, 0, 0);
+  player_list_layout->setSpacing(0);
+
+  ui_player_list_area = new QComboBox{ui_player_list_box};
+  ui_player_list_area->setObjectName("ui_player_list_area");
+  ui_player_list_area->hide();
+  player_list_layout->addWidget(ui_player_list_area);
+
+  ui_player_list = new PlayerListWidget{ao_app, player_registry, transport, ui_player_list_box};
   ui_player_list->setObjectName("ui_player_list");
+  player_list_layout->addWidget(ui_player_list);
+  listPlayerListAreas();
 
   for (int i = 0; i < MAX_CLOCKS; i++)
   {
@@ -490,6 +505,7 @@ spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_r
   connect(ui_music_list, &QTreeWidget::customContextMenuRequested, this, &Courtroom::on_music_list_context_menu_requested);
 
   connect(ui_area_list, &QTreeWidget::itemDoubleClicked, this, &Courtroom::on_area_list_double_clicked);
+  connect(ui_player_list_area, &QComboBox::currentIndexChanged, this, &Courtroom::filterPlayerList);
 
   connect(ui_hold_it, &AOButton::clicked, this, &Courtroom::on_hold_it_clicked);
   connect(ui_objection, &AOButton::clicked, this, &Courtroom::on_objection_clicked);
@@ -557,6 +573,9 @@ spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_r
   connect(&area_registry, &AreaRegistry::added, this, &Courtroom::list_areas);
   connect(&area_registry, &AreaRegistry::removed, this, &Courtroom::list_areas);
   connect(&area_registry, &AreaRegistry::updated, this, &Courtroom::refresh_area);
+  connect(&area_registry, &AreaRegistry::added, this, &Courtroom::listPlayerListAreas);
+  connect(&area_registry, &AreaRegistry::removed, this, &Courtroom::listPlayerListAreas);
+  connect(&area_registry, &AreaRegistry::updated, this, &Courtroom::listPlayerListAreas);
 
   connect(&player_registry, &PlayerRegistry::added, this, &Courtroom::refresh_taken_chars);
   connect(&player_registry, &PlayerRegistry::removed, this, &Courtroom::refresh_taken_chars);
@@ -600,7 +619,8 @@ spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_r
 
     if (const auto me = player_registry.player(id))
     {
-      ui_player_list->setArea(me->areaId);
+      _currentArea = me->areaId;
+      filterPlayerList();
     }
   });
 
@@ -946,8 +966,8 @@ void spritechat::Courtroom::set_widgets()
     ui_music_list->setIndentation(music_list_indentation.toInt());
   }
 
-  set_size_and_pos(ui_player_list, "player_list");
-  ui_player_list->show();
+  set_size_and_pos(ui_player_list_box, "player_list");
+  ui_player_list_box->show();
 
   QString music_list_animated = ao_app->get_design_element("music_list_animated", "courtroom_design.ini");
   ui_music_list->setAnimated(music_list_animated == "1" || music_list_animated.startsWith("true"));
@@ -1997,6 +2017,7 @@ void spritechat::Courtroom::on_authentication_state_received(int p_state)
   if (p_state >= 1)
   {
     ui_guard->show();
+    ui_player_list_area->show();
     ui_player_list->setAuthenticated(true);
     append_server_chatmessage(tr("CLIENT"), tr("You were granted the Disable Modcalls button."), "1");
   }
@@ -2007,6 +2028,8 @@ void spritechat::Courtroom::on_authentication_state_received(int p_state)
   else if (p_state < 0)
   {
     ui_guard->hide();
+    ui_player_list_area->hide();
+    ui_player_list_area->setCurrentIndex(ui_player_list_area->findData(theory::NoAreaId));
     ui_player_list->setAuthenticated(false);
     append_server_chatmessage(tr("CLIENT"), tr("You were logged out."), "1");
   }
@@ -5383,6 +5406,37 @@ void spritechat::Courtroom::on_area_list_double_clicked(QTreeWidgetItem *p_item,
   theory::ChangeAreaPacket packet;
   packet.areaId = p_item->data(0, Qt::UserRole).toInt();
   transport.shipPacket(packet);
+}
+
+void spritechat::Courtroom::listPlayerListAreas()
+{
+  const QSignalBlocker blocker{ui_player_list_area};
+  const theory::AreaId selected_area = ui_player_list_area->currentData().toInt();
+  ui_player_list_area->clear();
+
+  QHash<theory::AreaId, int> indexes;
+  indexes.insert(theory::NoAreaId, ui_player_list_area->count());
+  ui_player_list_area->addItem(tr("Current Area"), theory::NoAreaId);
+  for (const AreaInfo &area : area_registry.areas())
+  {
+    indexes.insert(area.id, ui_player_list_area->count());
+    ui_player_list_area->addItem(area.displayName(), area.id);
+  }
+
+  ui_player_list_area->setCurrentIndex(indexes.value(selected_area, indexes.value(theory::NoAreaId)));
+  filterPlayerList();
+}
+
+void spritechat::Courtroom::filterPlayerList()
+{
+  const theory::AreaId selected_area = ui_player_list_area->currentData().toInt();
+  if (selected_area == theory::NoAreaId)
+  {
+    ui_player_list->setArea(_currentArea);
+    return;
+  }
+
+  ui_player_list->setArea(selected_area);
 }
 
 void spritechat::Courtroom::on_hold_it_clicked()

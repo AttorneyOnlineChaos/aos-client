@@ -523,7 +523,10 @@ private:
   QListWidget *ui_mute_list;
   QTreeWidget *ui_area_list;
   QTreeWidget *ui_music_list;
+  QWidget *ui_player_list_box;
+  QComboBox *ui_player_list_area;
   PlayerListWidget *ui_player_list;
+  theory::AreaId _currentArea = theory::NoAreaId;
 
   ScrollText *ui_music_name;
   InterfaceAnimationLayer *ui_music_display;
@@ -726,6 +729,8 @@ private Q_SLOTS:
   void music_list_collapse_all();
   void music_stop(bool no_effects = false);
   void on_area_list_double_clicked(QTreeWidgetItem *p_item, int column);
+  void listPlayerListAreas();
+  void filterPlayerList();
 
   void select_emote(int p_id);
 

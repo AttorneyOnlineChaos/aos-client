@@ -45,7 +45,6 @@ void spritechat::PlayerListWidget::setArea(theory::AreaId area)
 void spritechat::PlayerListWidget::setAuthenticated(bool f_state)
 {
   m_is_authenticated = f_state;
-  filterPlayerList();
 }
 
 void spritechat::PlayerListWidget::onCustomContextMenuRequested(const QPoint &pos)
@@ -164,7 +163,7 @@ void spritechat::PlayerListWidget::filterPlayerList()
     const auto player = m_registry.player(it.key());
     const theory::AreaId player_area = player ? player->areaId : theory::NoAreaId;
     QListWidgetItem *item = it.value();
-    item->setHidden(player_area != m_area && !m_is_authenticated);
+    item->setHidden(player_area != m_area);
   }
 }
 
