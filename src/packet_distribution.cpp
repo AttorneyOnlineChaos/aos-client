@@ -106,6 +106,7 @@ void spritechat::AOApplication::process(const theory::AreaUpdatePacket &packet)
 
   case theory::AreaUpdatePacket::Property::Status:
     error = theory::decodeJson(packet.data, area.status);
+    area.extraStatus = packet.extraStatus;
     break;
 
   case theory::AreaUpdatePacket::Property::Ownership:

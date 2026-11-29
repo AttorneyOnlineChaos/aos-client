@@ -1897,6 +1897,11 @@ void spritechat::Courtroom::refresh_area(theory::AreaId n_area)
 
   i_area.append("\n  ");
   i_area.append(theory::encodeString(area.status).toUpper());
+  if (!area.extraStatus.isEmpty())
+  {
+    i_area.append(" - ");
+    i_area.append(area.extraStatus);
+  }
 
   if (!area.owners.isEmpty())
   {

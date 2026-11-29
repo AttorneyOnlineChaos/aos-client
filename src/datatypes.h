@@ -78,6 +78,7 @@ struct AreaInfo
   theory::AreaId id = theory::NoAreaId;
   QString name;
   theory::AreaStatus status = theory::AreaStatus::Idle;
+  QString extraStatus;
   QList<theory::PlayerId> owners;
   theory::AreaLockStatus lock = theory::AreaLockStatus::Unlocked;
   theory::InventoryId inventoryId = theory::NoInventoryId;
