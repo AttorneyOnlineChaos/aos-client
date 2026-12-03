@@ -14,6 +14,7 @@
 #include <QLayout>
 #include <QMessageBox>
 #include <QRegularExpression>
+#include <QTimer>
 
 void spritechat::AOApplication::shipPacket(const theory::Packet &packet)
 {
@@ -77,7 +78,7 @@ void spritechat::AOApplication::handle_network_status(NetworkManager::Status sta
 
 void spritechat::AOApplication::handle_network_error(const theory::CargoError &error)
 {
-  call_warning(tr("Connection error.\n\nDetails: %1").arg(error.toString()));
+  zWarning(log::network) << tr("Connection error.\n\nDetails: %1").arg(error.toString());
 }
 
 void spritechat::AOApplication::connect_to_server(const ServerBookmark &server)
@@ -100,13 +101,19 @@ void spritechat::AOApplication::connect_to_server(const ServerBookmark &server)
   write_to_file("Joined server " + server_name_stripped + " hosted on address " + server_address + " on " + QDateTime::currentDateTime().toUTC().toString(), log_filename, true);
 
   m_session_active = false;
+  m_reconnecting = false;
+  m_auto_reconnect_attempts = 0;
 
   net_manager->setAllowInsecureTls(Options::getInstance().allowInsecureTls());
   net_manager->connectToServer(server);
 }
 
-void spritechat::AOApplication::reconnect_to_server()
+void spritechat::AOApplication::reconnect_to_server(bool automatic)
 {
+  m_reconnecting = true;
+  _courtroomWindow->setWindowTitle(automatic
+                                      ? tr("%1 (Reconnecting.. %2/3 attempts)").arg(window_title).arg(m_auto_reconnect_attempts)
+                                      : tr("%1 (Reconnecting...)").arg(window_title));
   net_manager->setAllowInsecureTls(Options::getInstance().allowInsecureTls());
   net_manager->connectToServer(m_server);
 }
@@ -148,21 +155,45 @@ void spritechat::AOApplication::stop_session(theory::CargoSocket::Closure closur
   if (m_session_active && !theory::CargoSocket::isGracefulClosure(closure))
   {
     w_courtroom->setEnabled(false);
+    m_reconnecting = false;
+    _courtroomWindow->setWindowTitle(window_title);
 
-    const bool reconnect = QMessageBox::question(nullptr,
-                                                 tr("Server Disconnected"),
-                                                 tr("Connection to the server has been lost. "
-                                                    "Do you want to reconnect?"),
-                                                 QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+    const bool auto_reconnect = Options::getInstance().autoReconnect();
+    bool reconnect = false;
+    bool automatic = false;
+    if (auto_reconnect && m_auto_reconnect_attempts < 3)
+    {
+      ++m_auto_reconnect_attempts;
+      reconnect = true;
+      automatic = true;
+    }
+    else
+    {
+      reconnect = QMessageBox::question(nullptr,
+                                        tr("Server Disconnected"),
+                                        auto_reconnect && m_auto_reconnect_attempts >= 3
+                                            ? tr("Failed to automatically reconnect. Reconnect?")
+                                            : tr("Connection to the server has been lost. "
+                                                 "Do you want to reconnect?"),
+                                        QMessageBox::Yes | QMessageBox::No) == QMessageBox::Yes;
+    }
 
     if (reconnect)
     {
-      reconnect_to_server();
+      // Replace the socket only after its disconnect signal has finished.
+      QTimer::singleShot(0, this, [this, automatic] {
+        if (m_session_active && net_manager->status() == NetworkManager::NotConnected)
+        {
+          reconnect_to_server(automatic);
+        }
+      });
       return;
     }
   }
 
   m_session_active = false;
+  m_reconnecting = false;
+  m_auto_reconnect_attempts = 0;
 
   construct_lobby();
   destruct_courtroom();
@@ -172,6 +203,8 @@ void spritechat::AOApplication::drop_session()
 {
   closeSignIn();
   m_session_active = false;
+  m_reconnecting = false;
+  m_auto_reconnect_attempts = 0;
   m_tokens.remove(m_server.join_url());
 }
 
@@ -293,14 +326,25 @@ void spritechat::AOApplication::process(const theory::ServerSettingsPacket &pack
 {
   server_name = packet.settings.name.isEmpty() ? m_server.name : packet.settings.name;
   window_title = server_name;
-  _courtroomWindow->setWindowTitle(window_title);
+  if (!m_reconnecting)
+  {
+    _courtroomWindow->setWindowTitle(window_title);
+  }
 
   m_server_settings.setSettings(packet.settings);
 }
 
 void spritechat::AOApplication::process(const theory::WelcomePacket &packet)
 {
+  const bool reconnected = m_reconnecting;
   m_session_active = true;
+  m_reconnecting = false;
+  m_auto_reconnect_attempts = 0;
+  if (reconnected)
+  {
+    _courtroomWindow->setWindowTitle(window_title);
+    net_manager->ping();
+  }
 
   m_player_id = packet.playerId;
 

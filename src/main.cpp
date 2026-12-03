@@ -10,6 +10,7 @@
 #include "spritechat_info.h"
 
 #include <QDebug>
+#include <QDir>
 #include <QDirIterator>
 #include <QImageReader>
 #include <QLibraryInfo>
@@ -50,7 +51,7 @@ int main(int argc, char *argv[])
 
   for (const QString &path : font_paths)
   {
-    QDirIterator it(path + "fonts", QDirIterator::Subdirectories);
+    QDirIterator it(path + "fonts", QStringList{"*.ttf"}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext())
     {
       QFontDatabase::addApplicationFont(it.next());

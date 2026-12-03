@@ -6,6 +6,8 @@
 
 #include <QAbstractSocket>
 #include <QDebug>
+#include <QPointer>
+#include <QTimer>
 #include <QWebSocket>
 
 spritechat::NetworkManager::NetworkManager(const theory::PacketFactory &packetFactory, QObject *parent)
@@ -16,6 +18,10 @@ spritechat::NetworkManager::NetworkManager(const theory::PacketFactory &packetFa
 
   connect(&_socket, &theory::CargoSocket::connectedToPeer, this, [this] { setStatus(Connected); });
   connect(&_socket, &theory::CargoSocket::disconnectedFromPeer, this, [this](theory::CargoSocket::Closure closure) {
+    if (_status == NotConnected)
+    {
+      return;
+    }
     setStatus(NotConnected);
     Q_EMIT disconnectedFromServer(closure);
   });
@@ -131,4 +137,21 @@ void spritechat::NetworkManager::reportError(const theory::CargoError &error)
   zWarning(log::network) << QStringLiteral("connection error: %1").arg(error.toString());
 
   Q_EMIT errorOccurred(error);
+
+  if (_status == Connecting)
+  {
+    // Some connection errors do not produce a disconnected signal.
+    const QPointer<QWebSocket> socket = _socket.socket();
+    QTimer::singleShot(0, this, [this, socket] {
+      if (socket && _socket.socket() == socket && _status == Connecting)
+      {
+        _socket.abort();
+        if (_status == Connecting)
+        {
+          setStatus(NotConnected);
+          Q_EMIT disconnectedFromServer(theory::CargoSocket::Abnormal);
+        }
+      }
+    });
+  }
 }

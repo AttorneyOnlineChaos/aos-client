@@ -404,6 +404,16 @@ void spritechat::Options::setMousewheelGridNavigationReversed(bool value)
   config.setValue("mousewheel_grid_navigation_reversed", value);
 }
 
+bool spritechat::Options::autoReconnect() const
+{
+    return config.value("auto_reconnect", false).toBool();
+}
+
+void spritechat::Options::setAutoReconnect(bool value)
+{
+    config.setValue("auto_reconnect", value);
+}
+
 bool spritechat::Options::colorLogEnabled() const
 {
   return config.value("colorlog", true).toBool();

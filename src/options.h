@@ -96,6 +96,9 @@ public:
   bool mousewheelGridNavigationReversed() const;
   void setMousewheelGridNavigationReversed(bool value);
 
+  bool autoReconnect() const;
+  void setAutoReconnect(bool value);
+
   // Returns the value of whether colored ic log should be a thing.
   // from the config.ini.
   bool colorLogEnabled() const;

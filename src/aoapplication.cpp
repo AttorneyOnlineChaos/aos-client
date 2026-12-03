@@ -45,7 +45,12 @@ spritechat::AOApplication::AOApplication(const theory::PacketFactory &packet_fac
   connect(net_manager, &NetworkManager::disconnectedFromServer, this, &AOApplication::stop_session);
   connect(net_manager, &NetworkManager::errorOccurred, this, &AOApplication::handle_network_error);
   connect(net_manager, &NetworkManager::pendingPacketAvailable, this, &AOApplication::process_pending_packets);
-  connect(net_manager, &NetworkManager::pong, this, [this](quint64 elapsedMs) { _courtroomWindow->setWindowTitle(QStringLiteral("%1 (%2 ms)").arg(window_title).arg(elapsedMs)); });
+  connect(net_manager, &NetworkManager::pong, this, [this](quint64 elapsedMs) {
+    if (_courtroomWindow && !m_reconnecting)
+    {
+      _courtroomWindow->setWindowTitle(QStringLiteral("%1 (%2 ms)").arg(window_title).arg(elapsedMs));
+    }
+  });
 
   m_keepalive_timer = new QTimer(this);
   m_keepalive_timer->setInterval(45 * 1000);

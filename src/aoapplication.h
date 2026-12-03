@@ -322,7 +322,7 @@ private:
   void register_packet_routes();
 
   void connect_to_server(const ServerBookmark &server);
-  void reconnect_to_server();
+  void reconnect_to_server(bool automatic);
 
   AreaRegistry m_area_registry;
   PlayerRegistry m_player_registry;
@@ -336,6 +336,8 @@ private:
 
   bool m_session_active = false;
   bool m_recovered_session = false;
+  bool m_reconnecting = false;
+  int m_auto_reconnect_attempts = 0;
   QHash<QUrl, QString> m_tokens;
   theory::UserTokenCache _userTokens;
 

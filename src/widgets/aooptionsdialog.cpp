@@ -455,6 +455,7 @@ void spritechat::AOOptionsDialog::setupUI()
   registerOption<QCheckBox, bool>("offset_preview_cb", &Options::offsetPreview, &Options::setOffsetPreview);
   registerOption<QLineEdit, QString>("playerlist_format_edit", &Options::playerlistFormatString, &Options::setPlayerlistFormatString);
   registerOption<QCheckBox, bool>("mousewheel_grid_navigation_reversed_cb", &Options::mousewheelGridNavigationReversed, &Options::setMousewheelGridNavigationReversed);
+  registerOption<QCheckBox, bool>("auto_reconnection_cb", &Options::autoReconnect, &Options::setAutoReconnect);
 
   // Callwords tab. This could just be a QLineEdit, but no, we decided to allow
   // people to put a billion entries in.
