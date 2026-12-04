@@ -522,6 +522,18 @@ private:
 
   QListWidget *ui_mute_list;
   QTreeWidget *ui_area_list;
+
+  struct StatusScrollState
+  {
+    QString text;
+    double offset = 0;
+    int pauseTicks = 0;
+  };
+
+  QHash<theory::AreaId, StatusScrollState> m_status_scroll;
+  QTimer *m_status_scroll_timer = nullptr;
+  void status_scroll();
+
   QTreeWidget *ui_music_list;
   QWidget *ui_player_list_box;
   QComboBox *ui_player_list_area;

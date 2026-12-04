@@ -17,7 +17,9 @@
 
 #include <QActionGroup>
 #include <QHBoxLayout>
+#include <QApplication>
 #include <QPainter>
+#include <QStyledItemDelegate>
 #include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QTextCursor>
@@ -25,6 +27,88 @@
 #include <QtConcurrent/QtConcurrent>
 
 // #define DEBUG_TRANSITION
+
+namespace
+{
+constexpr int StatusScrollWidth = 15;
+constexpr int StatusScrollInterval = 100;
+constexpr int StatusScrollPause = 3000;
+constexpr double StatusScrollStep = 0.02; // fraction of the text width moved per tick
+constexpr int ExtraStatusRole = Qt::UserRole + 1;
+constexpr int ScrollOffsetRole = Qt::UserRole + 2;
+
+int statusViewportWidth(const QFontMetrics &fm)
+{
+  return fm.averageCharWidth() * StatusScrollWidth;
+}
+
+// Draws the extra status on the second line of an area entry, clipped to a fixed
+// window and shifted by a pixel offset so it scrolls smoothly.
+class AreaStatusDelegate : public QStyledItemDelegate
+{
+public:
+  using QStyledItemDelegate::QStyledItemDelegate;
+
+  void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+  {
+    const QString extra = index.data(ExtraStatusRole).toString();
+    if (extra.size() <= StatusScrollWidth)
+    {
+      QStyledItemDelegate::paint(painter, option, index);
+      return;
+    }
+
+    QStyleOptionViewItem opt = option;
+    initStyleOption(&opt, index);
+    // Qt converts newlines to U+2028 in the display text.
+    const QStringList lines = opt.text.replace(QChar::LineSeparator, QLatin1Char('\n')).split(QLatin1Char('\n'));
+    const QWidget *widget = opt.widget;
+    QStyle *style = widget ? widget->style() : QApplication::style();
+    const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &opt, widget) + 1;
+    const QRect rect = style->subElementRect(QStyle::SE_ItemViewItemText, &opt, widget).adjusted(textMargin, 0, -textMargin, 0);
+    opt.text.clear();
+    style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, widget);
+
+    const QFontMetrics fm(opt.font);
+    const int lineHeight = fm.lineSpacing();
+    int y = rect.top() + (rect.height() - lineHeight * static_cast<int>(lines.size())) / 2;
+
+    painter->save();
+    painter->setFont(opt.font);
+    painter->setPen(opt.palette.color(opt.state & QStyle::State_Selected ? QPalette::HighlightedText : QPalette::Text));
+
+    const QString truncated = extra.left(StatusScrollWidth);
+    for (int i = 0; i < lines.size(); ++i)
+    {
+      const QRect lineRect(rect.left(), y, rect.width(), lineHeight);
+      const QString &line = lines.at(i);
+      const int split = line.indexOf(" - " + truncated);
+      if (i != 1 || split < 0)
+      {
+        painter->drawText(lineRect, Qt::AlignLeft | Qt::AlignVCenter, line);
+        y += lineHeight;
+        continue;
+      }
+
+      const QString prefix = line.left(split + 3);
+      const QString suffix = line.mid(split + 3 + truncated.size());
+      const int prefixWidth = fm.horizontalAdvance(prefix);
+      const int windowWidth = statusViewportWidth(fm);
+      painter->drawText(lineRect, Qt::AlignLeft | Qt::AlignVCenter, prefix);
+
+      painter->save();
+      painter->setClipRect(QRect(lineRect.left() + prefixWidth, y, windowWidth, lineHeight), Qt::IntersectClip);
+      const int offset = qRound(index.data(ScrollOffsetRole).toDouble());
+      painter->drawText(QPoint(lineRect.left() + prefixWidth - offset, y + fm.ascent()), extra);
+      painter->restore();
+
+      painter->drawText(QPoint(lineRect.left() + prefixWidth + windowWidth, y + fm.ascent()), suffix);
+      y += lineHeight;
+    }
+    painter->restore();
+  }
+};
+} // namespace
 
 spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_registry, PlayerRegistry &p_player_registry, InventoryRegistry &p_inventory_registry, EvidenceRegistry &p_evidence_registry, ServerSettingsHandle &p_server_settings, const QList<Timer *> &p_timers, theory::PacketTransmitter &p_transport, const AOTrackLibrary &p_track_library)
     : QWidget{}
@@ -171,6 +255,7 @@ spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_r
   ui_area_list->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
   ui_area_list->hide();
   ui_area_list->setObjectName("ui_area_list");
+  ui_area_list->setItemDelegateForColumn(1, new AreaStatusDelegate(ui_area_list));
 
   ui_music_list = new QTreeWidget(this);
   ui_music_list->setColumnCount(3);
@@ -569,6 +654,11 @@ spritechat::Courtroom::Courtroom(AOApplication *p_ao_app, AreaRegistry &p_area_r
   connect(m_screenslide_timer, &ScreenSlideTimer::finished, this, &Courtroom::post_transition_cleanup);
 
   connect(&server_settings, &ServerSettingsHandle::settingsChanged, this, &Courtroom::apply_server_settings);
+
+  m_status_scroll_timer = new QTimer(this);
+  m_status_scroll_timer->setInterval(StatusScrollInterval);
+  connect(m_status_scroll_timer, &QTimer::timeout, this, &Courtroom::status_scroll);
+  m_status_scroll_timer->start();
 
   connect(&area_registry, &AreaRegistry::added, this, &Courtroom::list_areas);
   connect(&area_registry, &AreaRegistry::removed, this, &Courtroom::list_areas);
@@ -1882,6 +1972,54 @@ void spritechat::Courtroom::list_areas()
   }
 }
 
+void spritechat::Courtroom::status_scroll()
+{
+  const QFontMetrics fm(ui_area_list->font());
+  QList<theory::AreaId> changed;
+  for (auto it = m_status_scroll.begin(); it != m_status_scroll.end(); ++it)
+  {
+    StatusScrollState &scroll = it.value();
+    if (scroll.text.size() <= StatusScrollWidth)
+    {
+      continue;
+    }
+
+    const double textWidth = fm.horizontalAdvance(scroll.text);
+    const double maxOffset = textWidth - statusViewportWidth(fm);
+    if (maxOffset <= 0)
+    {
+      continue;
+    }
+
+    if (scroll.pauseTicks > 0)
+    {
+      if (--scroll.pauseTicks == 0)
+      {
+        scroll.offset = 0;
+        changed.append(it.key());
+      }
+      continue;
+    }
+
+    scroll.offset = qMin(scroll.offset + textWidth * StatusScrollStep, maxOffset);
+    if (scroll.offset >= maxOffset)
+    {
+      scroll.pauseTicks = StatusScrollPause / StatusScrollInterval;
+    }
+    changed.append(it.key());
+  }
+
+  for (int i = 0; i < ui_area_list->topLevelItemCount(); ++i)
+  {
+    QTreeWidgetItem *item = ui_area_list->topLevelItem(i);
+    const theory::AreaId id = item->data(0, Qt::UserRole).toInt();
+    if (changed.contains(id))
+    {
+      item->setData(1, ScrollOffsetRole, m_status_scroll.value(id).offset);
+    }
+  }
+}
+
 void spritechat::Courtroom::refresh_area(theory::AreaId n_area)
 {
   const auto maybe_area = area_registry.area(n_area);
@@ -1899,8 +2037,18 @@ void spritechat::Courtroom::refresh_area(theory::AreaId n_area)
   i_area.append(theory::encodeString(area.status).toUpper());
   if (!area.extraStatus.isEmpty())
   {
+    StatusScrollState &scroll = m_status_scroll[n_area];
+    if (scroll.text != area.extraStatus)
+    {
+      scroll = StatusScrollState{area.extraStatus, 0, 0};
+    }
+
     i_area.append(" - ");
-    i_area.append(area.extraStatus);
+    i_area.append(area.extraStatus.left(StatusScrollWidth));
+  }
+  else
+  {
+    m_status_scroll.remove(n_area);
   }
 
   if (!area.owners.isEmpty())
@@ -1940,6 +2088,8 @@ void spritechat::Courtroom::refresh_area(theory::AreaId n_area)
 
   treeItem->setText(0, area.displayName());
   treeItem->setText(1, i_area);
+  treeItem->setData(1, ExtraStatusRole, area.extraStatus);
+  treeItem->setData(1, ScrollOffsetRole, m_status_scroll.value(n_area).offset);
 
   // Coloring logic here.
   if (area.lock == theory::AreaLockStatus::Locked)
