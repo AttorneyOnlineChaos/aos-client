@@ -66,6 +66,7 @@ namespace spritechat
 // TODO: fix cyclic dependency
 class Lobby;
 class Courtroom;
+class AdvertDialog;
 
 class AOApplication : public QObject, public theory::PacketTransmitter
 {
@@ -345,6 +346,7 @@ private:
   theory::Unique<theory::BadgeClientEngine> _badgeClient;
   QPointer<theory::Backdrop> _badgeBackdrop;
   QPointer<QWidget> _badgeWidget;
+  QPointer<AdvertDialog> _advertDialog;
 
   void start_session();
   void stop_session(theory::CargoSocket::Closure closure);
@@ -395,6 +397,8 @@ private:
   void process(const theory::SessionGrantPacket &packet);
   void process(const theory::ServerSettingsPacket &packet);
   void process(const theory::WelcomePacket &packet);
+  void process(const theory::AdvertDialogPacket &packet);
+  void process(const theory::AdvertResultPacket &packet);
 
 private Q_SLOTS:
   void process_pending_packets();

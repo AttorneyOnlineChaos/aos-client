@@ -9,6 +9,7 @@
 #include "protocol/packets/handshake_packets.h"
 #include "protocol/protocol_info.h"
 #include "spritechat_defs.h"
+#include "widgets/advert_dialog.h"
 
 #include <QDateTime>
 #include <QLayout>
@@ -44,6 +45,8 @@ void spritechat::AOApplication::register_packet_routes()
   m_router.registerRoute<theory::OocMessagePacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::MusicChangedPacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::ServerMessagePacket>(&AOApplication::process, this);
+  m_router.registerRoute<theory::AdvertDialogPacket>(&AOApplication::process, this);
+  m_router.registerRoute<theory::AdvertResultPacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::PenaltyPacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::SplashPacket>(&AOApplication::process, this);
 
@@ -68,11 +71,70 @@ void spritechat::AOApplication::handle_network_status(NetworkManager::Status sta
   default:
   case NetworkManager::Connecting:
   case NetworkManager::NotConnected:
+    if (_advertDialog)
+    {
+      _advertDialog->close();
+      _advertDialog = nullptr;
+    }
     break;
 
   case NetworkManager::Connected:
     start_session();
     break;
+  }
+}
+
+void spritechat::AOApplication::process(const theory::AdvertDialogPacket &packet)
+{
+  if (!_courtroomWindow)
+  {
+    zWarning(log::ui) << "Cannot open advert dialog without a courtroom";
+    return;
+  }
+  if (_advertDialog)
+  {
+    _advertDialog->updateAreas(packet);
+    _advertDialog->raise();
+    _advertDialog->activateWindow();
+    return;
+  }
+  const auto &options = Options::getInstance();
+  const QString subtheme = options.subTheme() == QStringLiteral("server") ? options.serverSubTheme() : options.subTheme();
+  const QString themeForm = get_asset_path(get_asset_paths(QStringLiteral("advert_dialog.ui"), options.theme(), subtheme));
+  auto *dialog = new AdvertDialog(packet, themeForm, _courtroomWindow);
+  if (!dialog->isReady())
+  {
+    delete dialog;
+    call_warning(tr("Unable to load the advert dialog."));
+    return;
+  }
+  _advertDialog = dialog;
+  dialog->setAttribute(Qt::WA_DeleteOnClose);
+  connect(dialog, &AdvertDialog::submitted, this, [this, dialog](const theory::AdvertSubmitPacket &submission) {
+    if (net_manager->status() == NetworkManager::Connected)
+    {
+      shipPacket(submission);
+    }
+    else
+    {
+      theory::AdvertResultPacket result;
+      result.requestId = submission.requestId;
+      result.message = tr("Not connected to the server.");
+      dialog->showResult(result);
+    }
+  });
+  dialog->show();
+}
+
+void spritechat::AOApplication::process(const theory::AdvertResultPacket &packet)
+{
+  if (_advertDialog)
+  {
+    _advertDialog->showResult(packet);
+  }
+  else
+  {
+    zInfo(log::network) << packet.message;
   }
 }
 

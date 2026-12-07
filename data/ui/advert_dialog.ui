@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>advert_dialog</class>
+ <widget class="QWidget" name="advert_dialog">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>420</width><height>220</height></rect>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <widget class="QComboBox" name="advert_area">
+     <property name="editable"><bool>true</bool></property>
+     <property name="insertPolicy"><enum>QComboBox::NoInsert</enum></property>
+     <property name="iconSize"><size><width>48</width><height>32</height></size></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="advert_activity">
+     <property name="placeholderText"><string>Activity goes here..</string></property>
+     <property name="maxLength"><number>256</number></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLineEdit" name="advert_url">
+     <property name="placeholderText"><string>URL goes here..</string></property>
+     <property name="maxLength"><number>500</number></property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="positionsLayout">
+     <item><widget class="QPushButton" name="advert_a"><property name="text"><string>A</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+     <item><widget class="QPushButton" name="advert_b"><property name="text"><string>B</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+     <item><widget class="QPushButton" name="advert_c"><property name="text"><string>C</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+     <item><widget class="QPushButton" name="advert_d"><property name="text"><string>D</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+     <item><widget class="QPushButton" name="advert_e"><property name="text"><string>E</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+     <item><widget class="QPushButton" name="advert_g"><property name="text"><string>G</string></property><property name="checkable"><bool>true</bool></property></widget></item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QScrollArea" name="advert_roles_scroll">
+     <property name="widgetResizable"><bool>true</bool></property>
+     <property name="maximumSize"><size><width>16777215</width><height>180</height></size></property>
+     <widget class="QWidget" name="advert_roles">
+      <layout class="QVBoxLayout" name="advert_roles_layout">
+       <property name="leftMargin"><number>8</number></property>
+       <property name="topMargin"><number>8</number></property>
+       <property name="rightMargin"><number>8</number></property>
+       <property name="bottomMargin"><number>8</number></property>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="advert_new_role_layout">
+     <item><widget class="QLineEdit" name="advert_other_role"><property name="placeholderText"><string>Other roles go here..</string></property><property name="maxLength"><number>100</number></property></widget></item>
+     <item><widget class="QPushButton" name="advert_add_role"><property name="text"><string>Add role</string></property></widget></item>
+    </layout>
+   </item>
+   <item><widget class="QLabel" name="advert_status"><property name="text"><string/></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+   <item>
+    <layout class="QHBoxLayout" name="advert_submit_layout">
+     <item><widget class="QPushButton" name="advert_submit"><property name="text"><string>Submit</string></property></widget></item>
+     <item><widget class="QToolButton" name="advert_discord"><property name="text"><string/></property><property name="iconSize"><size><width>32</width><height>32</height></size></property><property name="autoRaise"><bool>true</bool></property><property name="styleSheet"><string notr="true">QToolButton { border: none; background: transparent; padding: 0px; }
+QToolButton:focus { border: 1px solid palette(highlight); }</string></property><property name="checkable"><bool>true</bool></property><property name="accessibleName"><string>Send to Discord</string></property><property name="toolTip"><string>Also send to Discord</string></property></widget></item>
+    </layout>
+   </item>
+   <item><widget class="QLabel" name="advert_discord_notice"><property name="font"><font><pointsize>8</pointsize></font></property><property name="text"><string>This advert will also send to the discord.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

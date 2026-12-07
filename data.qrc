@@ -10,6 +10,8 @@
         <file>data/translations/ao_pt.qm</file>
         <file>data/translations/ao_ru.qm</file>
         <file>data/ui/options_dialog.ui</file>
+        <file>data/ui/advert_dialog.ui</file>
+        <file alias="data/ui/advert-discord.svg">../theory/plugins/badges/discord/icon.svg</file>
         <file>data/ui/favorite_server_dialog.ui</file>
         <file>data/ui/direct_connect_dialog.ui</file>
         <file>data/ui/inventory_dialog.ui</file>
