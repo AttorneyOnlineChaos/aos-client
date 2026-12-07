@@ -527,7 +527,6 @@ private:
   {
     QString text;
     double offset = 0;
-    int pauseTicks = 0;
   };
 
   QHash<theory::AreaId, StatusScrollState> m_status_scroll;

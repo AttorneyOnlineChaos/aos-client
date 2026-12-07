@@ -16,6 +16,7 @@
 #include "spritechat_defs.h"
 
 #include <QActionGroup>
+#include <QAbstractItemView>
 #include <QHBoxLayout>
 #include <QApplication>
 #include <QPainter>
@@ -26,24 +27,25 @@
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrent>
 
+#include <cmath>
+
 // #define DEBUG_TRANSITION
 
 namespace
 {
 constexpr int StatusScrollWidth = 15;
-constexpr int StatusScrollInterval = 100;
-constexpr int StatusScrollPause = 3000;
+constexpr int StatusScrollInterval = 150;
 constexpr double StatusScrollStep = 0.02; // fraction of the text width moved per tick
+constexpr double StatusViewportFraction = 0.8;
 constexpr int ExtraStatusRole = Qt::UserRole + 1;
 constexpr int ScrollOffsetRole = Qt::UserRole + 2;
 
-int statusViewportWidth(const QFontMetrics &fm)
+int statusScrollCycleWidth(const QFontMetrics &fm, const QString &text)
 {
-  return fm.averageCharWidth() * StatusScrollWidth;
+  return fm.horizontalAdvance(text) + qMax(1, fm.averageCharWidth() * 3);
 }
 
-// Draws the extra status on the second line of an area entry, clipped to a fixed
-// window and shifted by a pixel offset so it scrolls smoothly.
+// Draws the extra status in a clipped window, shifted by a pixel offset.
 class AreaStatusDelegate : public QStyledItemDelegate
 {
 public:
@@ -93,13 +95,20 @@ public:
       const QString prefix = line.left(split + 3);
       const QString suffix = line.mid(split + 3 + truncated.size());
       const int prefixWidth = fm.horizontalAdvance(prefix);
-      const int windowWidth = statusViewportWidth(fm);
+      const auto *view = qobject_cast<const QAbstractItemView *>(widget);
+      const int rightEdge = view ? qMin(lineRect.right(), view->viewport()->rect().right()) : lineRect.right();
+      const int availableWidth = qMax(0, rightEdge + 1 - lineRect.left() - prefixWidth - fm.horizontalAdvance(suffix));
+      const int windowWidth = static_cast<int>(availableWidth * StatusViewportFraction);
       painter->drawText(lineRect, Qt::AlignLeft | Qt::AlignVCenter, prefix);
 
       painter->save();
       painter->setClipRect(QRect(lineRect.left() + prefixWidth, y, windowWidth, lineHeight), Qt::IntersectClip);
-      const int offset = qRound(index.data(ScrollOffsetRole).toDouble());
-      painter->drawText(QPoint(lineRect.left() + prefixWidth - offset, y + fm.ascent()), extra);
+      const double offset = index.data(ScrollOffsetRole).toDouble();
+      const int cycleWidth = statusScrollCycleWidth(fm, extra);
+      for (double x = lineRect.left() + prefixWidth - offset; x < lineRect.left() + prefixWidth + windowWidth; x += cycleWidth)
+      {
+        painter->drawText(QPointF(x, y + fm.ascent()), extra);
+      }
       painter->restore();
 
       painter->drawText(QPoint(lineRect.left() + prefixWidth + windowWidth, y + fm.ascent()), suffix);
@@ -1985,27 +1994,8 @@ void spritechat::Courtroom::status_scroll()
     }
 
     const double textWidth = fm.horizontalAdvance(scroll.text);
-    const double maxOffset = textWidth - statusViewportWidth(fm);
-    if (maxOffset <= 0)
-    {
-      continue;
-    }
-
-    if (scroll.pauseTicks > 0)
-    {
-      if (--scroll.pauseTicks == 0)
-      {
-        scroll.offset = 0;
-        changed.append(it.key());
-      }
-      continue;
-    }
-
-    scroll.offset = qMin(scroll.offset + textWidth * StatusScrollStep, maxOffset);
-    if (scroll.offset >= maxOffset)
-    {
-      scroll.pauseTicks = StatusScrollPause / StatusScrollInterval;
-    }
+    const int cycleWidth = statusScrollCycleWidth(fm, scroll.text);
+    scroll.offset = std::fmod(scroll.offset + textWidth * StatusScrollStep, cycleWidth);
     changed.append(it.key());
   }
 
@@ -2034,13 +2024,20 @@ void spritechat::Courtroom::refresh_area(theory::AreaId n_area)
   i_area.append(area.displayName());
 
   i_area.append("\n  ");
-  i_area.append(theory::encodeString(area.status).toUpper());
+  if (area.status == theory::AreaStatus::LookingForPlayers && !area.extraStatus.isEmpty())
+  {
+    i_area.append("LFP");
+  }
+  else
+  {
+    i_area.append(theory::encodeString(area.status).toUpper());
+  }
   if (!area.extraStatus.isEmpty())
   {
     StatusScrollState &scroll = m_status_scroll[n_area];
     if (scroll.text != area.extraStatus)
     {
-      scroll = StatusScrollState{area.extraStatus, 0, 0};
+      scroll = StatusScrollState{area.extraStatus, 0};
     }
 
     i_area.append(" - ");
