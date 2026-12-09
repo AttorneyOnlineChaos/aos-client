@@ -104,6 +104,23 @@ void spritechat::Options::setThemeScalingFactor(double value)
   config.setValue("theme_scaling_factor", value);
 }
 
+int spritechat::Options::backgroundPreviewSize() const
+{
+  bool ok;
+  const int value = config.value("background_preview_size", 2).toInt(&ok);
+  if (!ok || value < 0 || value > 3)
+  {
+    zWarning(log::asset) << "Invalid background preview size:" << config.value("background_preview_size");
+    return 2;
+  }
+  return value;
+}
+
+void spritechat::Options::setBackgroundPreviewSize(int value)
+{
+  config.setValue("background_preview_size", value);
+}
+
 int spritechat::Options::blipRate() const
 {
   return config.value("blip_rate", 2).toInt();

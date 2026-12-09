@@ -34,6 +34,9 @@ public:
   double themeScalingFactor() const;
   void setThemeScalingFactor(double value);
 
+  int backgroundPreviewSize() const;
+  void setBackgroundPreviewSize(int value);
+
   // Returns the blip rate from config.ini (once per X symbols)
   int blipRate() const;
   void setBlipRate(int value);

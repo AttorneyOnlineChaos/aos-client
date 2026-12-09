@@ -20,11 +20,42 @@
         </layout>
        </item>
        <item>
-        <widget class="QListWidget" name="background_list">
-         <property name="viewMode"><enum>QListView::IconMode</enum></property>
-         <property name="resizeMode"><enum>QListView::Adjust</enum></property>
-         <property name="movement"><enum>QListView::Static</enum></property>
-         <property name="wordWrap"><bool>true</bool></property>
+        <widget class="QStackedWidget" name="background_pages">
+         <widget class="QWidget" name="background_browse_page">
+          <layout class="QVBoxLayout" name="background_browse_layout">
+           <property name="leftMargin"><number>0</number></property>
+           <property name="topMargin"><number>0</number></property>
+           <property name="rightMargin"><number>0</number></property>
+           <property name="bottomMargin"><number>0</number></property>
+           <item>
+            <widget class="QListWidget" name="background_list">
+             <property name="viewMode"><enum>QListView::IconMode</enum></property>
+             <property name="resizeMode"><enum>QListView::Adjust</enum></property>
+             <property name="movement"><enum>QListView::Static</enum></property>
+             <property name="wordWrap"><bool>true</bool></property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="background_positions_page">
+          <layout class="QVBoxLayout" name="background_positions_layout">
+           <property name="leftMargin"><number>0</number></property>
+           <property name="topMargin"><number>0</number></property>
+           <property name="rightMargin"><number>0</number></property>
+           <property name="bottomMargin"><number>0</number></property>
+           <item><widget class="QLabel" name="background_positions_title"><property name="text"><string/></property></widget></item>
+           <item>
+            <widget class="QListWidget" name="background_positions_list">
+             <property name="viewMode"><enum>QListView::IconMode</enum></property>
+             <property name="resizeMode"><enum>QListView::Adjust</enum></property>
+             <property name="movement"><enum>QListView::Static</enum></property>
+             <property name="selectionMode"><enum>QAbstractItemView::NoSelection</enum></property>
+             <property name="wordWrap"><bool>true</bool></property>
+            </widget>
+           </item>
+           <item><widget class="QPushButton" name="background_positions_back"><property name="text"><string>Back</string></property></widget></item>
+          </layout>
+         </widget>
         </widget>
        </item>
       </layout>
