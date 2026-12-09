@@ -58,6 +58,7 @@
 #include <QHash>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QJsonObject>
 #include <QLineEdit>
 #include <QList>
 #include <QListWidget>
@@ -96,7 +97,7 @@ public:
 
   void update_audio_volume();
 
-  void set_characters(const QList<theory::CharacterId> &characters);
+  void set_characters(const QList<theory::CharacterId> &characters, const QJsonObject &categories);
 
   void set_music(const QList<theory::MusicPlaylist> &f_playlists);
   std::optional<theory::MusicTrack> find_track(const QString &f_file_name) const;
@@ -314,6 +315,7 @@ private:
   int pair_order = 0;
 
   QList<theory::CharacterId> char_list;
+  QHash<theory::CharacterId, QString> char_categories;
   QSet<theory::CharacterId> taken_chars;
   QList<theory::MusicPlaylist> music_list;
   AreaRegistry &area_registry;

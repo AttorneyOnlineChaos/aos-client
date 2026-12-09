@@ -430,11 +430,6 @@ QString spritechat::AOApplication::get_showname(const QString &p_char, int p_emo
   return m_asset_lookup.get_showname(p_char, p_emote);
 }
 
-QString spritechat::AOApplication::get_category(const QString &p_char)
-{
-  return m_asset_lookup.get_category(p_char);
-}
-
 QString spritechat::AOApplication::get_chat(const QString &p_char)
 {
   return m_asset_lookup.get_chat(p_char);

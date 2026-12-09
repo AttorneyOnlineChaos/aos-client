@@ -21,7 +21,7 @@ spritechat::Timer *spritechat::AOApplication::timer(theory::TimerId id) const
 
 void spritechat::AOApplication::process(const theory::CharacterListPacket &packet)
 {
-  w_courtroom->set_characters(packet.characters);
+  w_courtroom->set_characters(packet.characters, packet.categories);
 
   w_courtroom->character_loading_finished();
   w_courtroom->refresh_taken_chars();

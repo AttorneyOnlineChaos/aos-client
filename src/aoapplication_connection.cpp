@@ -10,6 +10,7 @@
 #include "protocol/protocol_info.h"
 #include "spritechat_defs.h"
 #include "widgets/advert_dialog.h"
+#include "widgets/background_dialog.h"
 
 #include <QDateTime>
 #include <QLayout>
@@ -35,6 +36,7 @@ void spritechat::AOApplication::register_packet_routes()
   m_router.registerRoute<theory::CharacterAcceptedPacket>(&AOApplication::process, this);
 
   m_router.registerRoute<theory::BackgroundPacket>(&AOApplication::process, this);
+  m_router.registerRoute<theory::BackgroundDialogPacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::SetPositionPacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::AreaRecordPacket>(&AOApplication::process, this);
   m_router.registerRoute<theory::AreaUpdatePacket>(&AOApplication::process, this);
@@ -76,12 +78,53 @@ void spritechat::AOApplication::handle_network_status(NetworkManager::Status sta
       _advertDialog->close();
       _advertDialog = nullptr;
     }
+    if (_backgroundDialog)
+    {
+      _backgroundDialog->close();
+      _backgroundDialog = nullptr;
+    }
     break;
 
   case NetworkManager::Connected:
     start_session();
     break;
   }
+}
+
+void spritechat::AOApplication::process(const theory::BackgroundDialogPacket &packet)
+{
+  if (!_courtroomWindow)
+  {
+    zWarning(log::ui) << "Cannot open background dialog without a courtroom";
+    return;
+  }
+  if (_backgroundDialog)
+  {
+    _backgroundDialog->close();
+  }
+  const auto &options = Options::getInstance();
+  const QString subtheme = options.subTheme() == QStringLiteral("server") ? options.serverSubTheme() : options.subTheme();
+  const QString themeForm = get_asset_path(get_asset_paths(QStringLiteral("background_dialog.ui"), options.theme(), subtheme));
+  auto *dialog = new BackgroundDialog(packet, themeForm, _courtroomWindow);
+  if (!dialog->isReady())
+  {
+    delete dialog;
+    call_warning(tr("Unable to load the background dialog."));
+    return;
+  }
+  _backgroundDialog = dialog;
+  dialog->setAttribute(Qt::WA_DeleteOnClose);
+  connect(dialog, &BackgroundDialog::submitted, this, [this](const theory::BackgroundSubmitPacket &submission) {
+    if (net_manager->status() == NetworkManager::Connected)
+    {
+      shipPacket(submission);
+    }
+    else
+    {
+      call_warning(tr("Not connected to the server."));
+    }
+  });
+  dialog->show();
 }
 
 void spritechat::AOApplication::process(const theory::AdvertDialogPacket &packet)

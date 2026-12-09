@@ -117,6 +117,8 @@ qt_add_library(spritechat STATIC
   src/widgets/aooptionsdialog.h
   src/widgets/advert_dialog.cpp
   src/widgets/advert_dialog.h
+  src/widgets/background_dialog.cpp
+  src/widgets/background_dialog.h
   src/widgets/direct_connect_dialog.cpp
   src/widgets/direct_connect_dialog.h
   src/widgets/server_editor_dialog.cpp

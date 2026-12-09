@@ -29,7 +29,7 @@ namespace spritechat
 // AOLayer has six subclasses, all of which differ mainly in
 // how they handle path resolution.
 //
-//  - BackgroundLayer: self-explanatory, handles files found in base/background
+//  - BackgroundLayer: self-explanatory, handles files found in base/Backgrounds
 //  - CharLayer: handles all the "wonderful" quirks of character path resolution
 //  - SplashLayer: handles elements that can either be provided by a misc/ directory
 //    or by the theme - speedlines, shouts, WT/CE, et cetera

@@ -59,6 +59,7 @@ public:
   QString get_sfx(const QString &p_sfx, const QString &p_misc = QString(), const QString &p_character = QString());
 
   BackgroundPosition get_pos_path(const QString &pos);
+  QStringList get_background_positions();
   bool get_pos_is_judge(const QString &p_pos);
   int get_pos_transition_duration(const QString &old_pos, const QString &new_pos);
 
@@ -91,7 +92,6 @@ public:
   QStringList read_ini_tags(const VPath &p_file, const QString &target_tag = QString());
   QString get_char_side(const QString &p_char);
   QString get_showname(const QString &p_char, int p_emote = -1);
-  QString get_category(const QString &p_char);
   QString get_chat(const QString &p_char);
   QString get_chat_font(const QString &p_char);
   int get_chat_size(const QString &p_char);

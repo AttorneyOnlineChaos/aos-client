@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>background_dialog</class>
+ <widget class="QWidget" name="background_dialog">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>850</width><height>620</height></rect>
+  </property>
+  <layout class="QVBoxLayout" name="background_layout">
+   <item>
+    <widget class="QTabWidget" name="background_tabs">
+     <widget class="QWidget" name="background_server">
+      <attribute name="title"><string>Server</string></attribute>
+      <layout class="QVBoxLayout" name="background_server_layout">
+       <item>
+        <layout class="QHBoxLayout" name="background_filters_layout">
+         <item><widget class="QComboBox" name="background_category"/></item>
+         <item><widget class="QLineEdit" name="background_search"><property name="placeholderText"><string>Search backgrounds</string></property></widget></item>
+         <item><widget class="QLabel" name="background_preview_label"><property name="text"><string>Preview size</string></property></widget></item>
+         <item><widget class="QComboBox" name="background_preview_size"/></item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QListWidget" name="background_list">
+         <property name="viewMode"><enum>QListView::IconMode</enum></property>
+         <property name="resizeMode"><enum>QListView::Adjust</enum></property>
+         <property name="movement"><enum>QListView::Static</enum></property>
+         <property name="wordWrap"><bool>true</bool></property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="background_local">
+      <attribute name="title"><string>Local</string></attribute>
+     </widget>
+    </widget>
+   </item>
+   <item alignment="Qt::AlignRight">
+    <widget class="QPushButton" name="background_submit">
+     <property name="text"><string>Change background</string></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

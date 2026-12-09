@@ -67,6 +67,7 @@ namespace spritechat
 class Lobby;
 class Courtroom;
 class AdvertDialog;
+class BackgroundDialog;
 
 class AOApplication : public QObject, public theory::PacketTransmitter
 {
@@ -194,9 +195,6 @@ public:
 
   // Returns the showname from the ini of p_char
   QString get_showname(const QString &p_char, int p_emote = -1);
-
-  // Returns the category of this character
-  QString get_category(const QString &p_char);
 
   // Returns the value of chat image from the specific p_char's ini file
   QString get_chat(const QString &p_char);
@@ -347,6 +345,7 @@ private:
   QPointer<theory::Backdrop> _badgeBackdrop;
   QPointer<QWidget> _badgeWidget;
   QPointer<AdvertDialog> _advertDialog;
+  QPointer<BackgroundDialog> _backgroundDialog;
 
   void start_session();
   void stop_session(theory::CargoSocket::Closure closure);
@@ -366,6 +365,7 @@ private:
   void process(const theory::CharacterAcceptedPacket &packet);
 
   void process(const theory::BackgroundPacket &packet);
+  void process(const theory::BackgroundDialogPacket &packet);
   void process(const theory::SetPositionPacket &packet);
   void process(const theory::AreaRecordPacket &packet);
   void process(const theory::AreaUpdatePacket &packet);

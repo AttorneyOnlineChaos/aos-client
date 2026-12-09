@@ -570,12 +570,6 @@ spritechat::RESIZE_MODE spritechat::AssetLookup::get_misc_scaling(const QString 
   return AUTO_RESIZE_MODE;
 }
 
-QString spritechat::AssetLookup::get_category(const QString &p_char)
-{
-  QString f_result = read_char_ini(p_char, "category", "Options");
-  return f_result;
-}
-
 QString spritechat::AssetLookup::get_chat(const QString &p_char)
 {
   if (p_char == "default")

@@ -19,6 +19,7 @@
 #include <QAbstractItemView>
 #include <QHBoxLayout>
 #include <QApplication>
+#include <QJsonArray>
 #include <QPainter>
 #include <QStyledItemDelegate>
 #include <QSignalBlocker>
@@ -778,9 +779,17 @@ void spritechat::Courtroom::update_audio_volume()
   blip_player->setVolume(ui_blip_slider->value() * remaining_percent);
 }
 
-void spritechat::Courtroom::set_characters(const QList<theory::CharacterId> &characters)
+void spritechat::Courtroom::set_characters(const QList<theory::CharacterId> &characters, const QJsonObject &categories)
 {
   char_list = characters;
+  char_categories.clear();
+  for (auto it = categories.constBegin(); it != categories.constEnd(); ++it)
+  {
+    for (const QJsonValue &value : it.value().toArray())
+    {
+      char_categories.insert(theory::CharacterId{value.toString()}, it.key());
+    }
+  }
   taken_chars.clear();
 }
 
@@ -1577,43 +1586,7 @@ void spritechat::Courtroom::set_background(const QString &p_background, bool dis
   current_background = p_background;
   ao_app->m_asset_lookup.setCurrentBackground(p_background);
 
-  // Modern positions paired to their legacy counterparts for use in dropdown population
-  // {"new", "old"}
-  static QList<QPair<QString, QString>> legacy_positions = {{"def", "defenseempty"}, {"hld", "helperstand"}, {"pro", "prosecutorempty"}, {"hlp", "prohelperstand"}, {"wit", "witnessempty"}, {"jud", "judgestand"}, {"jur", "jurystand"}, {"sea", "seancestand"}};
-
-  // Populate the dropdown list with all pos that exist on this bg
-  QStringList pos_list = {};
-  for (const QPair<QString, QString> &pos_pair : std::as_const(legacy_positions))
-  {
-    if (file_exists(ao_app->get_image_suffix(ao_app->get_background_path(pos_pair.first))) || // if we have 2.8-style positions, e.g. def.png, wit.webp, hld.apng
-        file_exists(ao_app->get_image_suffix(ao_app->get_background_path(pos_pair.second))))  // if we have pre-2.8-style positions, e.g. defenseempty.png
-    {
-      pos_list.append(pos_pair.first); // the dropdown always uses the new style
-    }
-  }
-
-  if (file_exists(ao_app->get_image_suffix(ao_app->get_background_path("court"))))
-  {
-    const QStringList overrides = {"def", "wit", "pro"};
-    for (const QString &override_pos : overrides)
-    {
-      if (!ao_app->read_design_ini("court:" + override_pos + "/origin", ao_app->get_background_path("design.ini")).isEmpty())
-      {
-        pos_list.append(override_pos);
-      }
-    }
-  }
-
-  for (const QString &pos : ao_app->read_design_ini("positions", ao_app->get_background_path("design.ini")).split(","))
-  {
-    QString real_pos = pos.split(":")[0];
-    if ((file_exists(ao_app->get_image_suffix(ao_app->get_background_path(real_pos)))))
-    {
-      pos_list.append(pos);
-    }
-  }
-
-  set_pos_dropdown(pos_list);
+  set_pos_dropdown(ao_app->m_asset_lookup.get_background_positions());
 
   if (display)
   {
@@ -4862,7 +4835,7 @@ void spritechat::Courtroom::on_pos_dropdown_context_menu_requested(const QPoint 
   menu->setAttribute(Qt::WA_DeleteOnClose);
 
   menu->addAction(QString("Open background " + current_background), this, [=, this] {
-    QString p_path = ao_app->get_real_path(VPath("background/" + current_background + "/"));
+    QString p_path = ao_app->get_real_path(VPath("Backgrounds/" + current_background + "/"));
     if (!dir_exists(p_path))
     {
       return;

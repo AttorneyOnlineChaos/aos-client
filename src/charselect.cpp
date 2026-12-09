@@ -215,6 +215,7 @@ void spritechat::Courtroom::character_loading_finished()
   // First, we'll make all the character buttons in the very beginning.
   // We also hide them all, so they can't be accidentally clicked.
   // Later on, we'll be revealing buttons as we need them.
+  QHash<QString, QTreeWidgetItem *> category_items;
   for (const theory::CharacterId &character : std::as_const(char_list))
   {
     AOCharButton *char_button = new AOCharButton(ao_app, ui_char_buttons);
@@ -224,8 +225,7 @@ void spritechat::Courtroom::character_loading_finished()
     char_button->setTaken(taken_chars.contains(character));
     char_button->setToolTip(character.toString());
     ui_char_button_list.append(char_button);
-    QString char_category = ao_app->get_category(character.toString());
-    QList<QTreeWidgetItem *> matching_list = ui_char_list->findItems(char_category, Qt::MatchFixedString, 0);
+    const QString char_category = char_categories.value(character);
     // create the character tree item
     QTreeWidgetItem *treeItem = new QTreeWidgetItem();
     treeItem->setText(0, character.toString());
@@ -237,9 +237,9 @@ void spritechat::Courtroom::character_loading_finished()
     {
       ui_char_list->addTopLevelItem(treeItem);
     }
-    else if (!matching_list.isEmpty())
+    else if (category_items.contains(char_category))
     { // our category already exists
-      category = matching_list[0];
+      category = category_items.value(char_category);
       category->addChild(treeItem);
     }
     else
@@ -248,7 +248,8 @@ void spritechat::Courtroom::character_loading_finished()
       category->setText(0, char_category);
       category->setData(0, Qt::UserRole, theory::NoCharacterId.toString());
       category->setChildIndicatorPolicy(QTreeWidgetItem::DontShowIndicatorWhenChildless);
-      ui_char_list->insertTopLevelItem(0, category);
+      ui_char_list->addTopLevelItem(category);
+      category_items.insert(char_category, category);
       category->addChild(treeItem);
     }
 
@@ -256,7 +257,6 @@ void spritechat::Courtroom::character_loading_finished()
     connect(char_button, &AOCharButton::customContextMenuRequested, this, &Courtroom::on_char_button_context_menu_requested);
   }
 
-  ui_char_list->sortItems(0, Qt::AscendingOrder);
   ui_char_list->expandAll();
 
   filter_character_list();
@@ -289,7 +289,7 @@ void spritechat::Courtroom::filter_character_list()
       continue;
     }
 
-    if (!character->contains(ui_char_search->text(), Qt::CaseInsensitive) && !ao_app->get_category(character.toString()).contains(ui_char_search->text(), Qt::CaseInsensitive))
+    if (!character->contains(ui_char_search->text(), Qt::CaseInsensitive) && !char_categories.value(character).contains(ui_char_search->text(), Qt::CaseInsensitive))
     {
       current_char_item->setHidden(true);
       continue;

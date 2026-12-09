@@ -78,7 +78,7 @@ spritechat::VPath spritechat::AssetLookup::get_background_path(const QString &p_
 {
   if (!_currentBackground.isEmpty())
   {
-    return VPath("background/" + _currentBackground + "/" + p_file);
+    return VPath("Backgrounds/" + _currentBackground + "/" + p_file);
   }
 
   return get_default_background_path(p_file);
@@ -91,7 +91,42 @@ void spritechat::AssetLookup::setCurrentBackground(const QString &background)
 
 spritechat::VPath spritechat::AssetLookup::get_default_background_path(const QString &p_file)
 {
-  return VPath("background/default/" + p_file);
+  return VPath("Backgrounds/default/" + p_file);
+}
+
+QStringList spritechat::AssetLookup::get_background_positions()
+{
+  static const QList<QPair<QString, QString>> positions = {
+      {"def", "defenseempty"}, {"hld", "helperstand"}, {"pro", "prosecutorempty"},
+      {"hlp", "prohelperstand"}, {"wit", "witnessempty"}, {"jud", "judgestand"},
+      {"jur", "jurystand"}, {"sea", "seancestand"}};
+  QStringList result;
+  for (const auto &position : positions)
+  {
+    if (file_exists(get_image_suffix(get_background_path(position.first)))
+        || file_exists(get_image_suffix(get_background_path(position.second))))
+    {
+      result.append(position.first);
+    }
+  }
+  if (file_exists(get_image_suffix(get_background_path("court"))))
+  {
+    for (const QString &position : {QStringLiteral("def"), QStringLiteral("wit"), QStringLiteral("pro")})
+    {
+      if (!read_design_ini("court:" + position + "/origin", get_background_path("design.ini")).isEmpty())
+      {
+        result.append(position);
+      }
+    }
+  }
+  for (const QString &position : read_design_ini("positions", get_background_path("design.ini")).split(","))
+  {
+    if (file_exists(get_image_suffix(get_background_path(position.split(":")[0]))))
+    {
+      result.append(position);
+    }
+  }
+  return result;
 }
 
 spritechat::BackgroundPosition spritechat::AssetLookup::get_pos_path(const QString &pos)
